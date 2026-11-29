@@ -613,7 +613,7 @@
           :schema $ quote $ Option js-ffi.browser/DomElementHost
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (store prev) (render-app!)
                 render-app!
@@ -728,7 +728,7 @@
                         , 'app.schema/Store
                   _ $ raise |Unknown-viewer-operation
           :examples $ []
-          :schema $ quote $ Fn Input (-> Op) (:generics Input)
+          :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'decode-schedule $ %{} 'CodeEntry
           :doc "|Validate legacy parsed storage and construct a typed Schedule."
           :code $ quote $ defn decode-schedule (raw)
@@ -776,6 +776,7 @@
           :schema $ quote $ Fn Input
             -> $ Map String Task
             :generics Input
+            :open :decode
         'read-draft-states $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-draft-states (raw)
             let
@@ -806,6 +807,7 @@
           :schema $ quote $ Fn Input
             -> $ Map respo.schema/CoordKey DraftStateValue
             :generics Input
+            :open :decode
         'read-schedule-document $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-schedule-document (raw)
             ScheduleDocument :schedule (decode-schedule raw) :original raw
@@ -827,6 +829,7 @@
           :schema $ quote $ Fn Input
             -> $ Map Tag Dynamic
             :generics Input
+            :open :decode
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :router (Router :name :home) :content
@@ -849,6 +852,7 @@
           :schema $ quote $ Fn Input
             -> $ Option Number
             :generics Input
+            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
     'app.style $ %{} 'FileEntry
