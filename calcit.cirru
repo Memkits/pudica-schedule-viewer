@@ -591,7 +591,7 @@
           :code $ quote $ defn main! ()
             if config/dev? $ load-console-formatter!
             let
-                dayjs-host $ unsafe-coerce dayjs DayjsFactoryHost
+                dayjs-host $ js-cast dayjs 'DayjsFactoryHost
                 plugin $ unsafe-coerce week-of-year JsObject
               dayjs-host .extend! plugin
             render-app!
