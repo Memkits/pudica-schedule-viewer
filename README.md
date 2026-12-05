@@ -6,9 +6,9 @@ Pudica Schedule Viewer
 
 Site http://r.tiye.me/Memkits/pudica-schedule-viewer/
 
-### Calcit 0.58.2
+### Calcit 0.60.1
 
-开发与构建使用正式 Calcit 和 `@calcit/procs` 0.58.2，以及 Respo 0.20.7、UI 0.16.12 和 JS FFI 0.2.34；重新安装依赖后构建。旧存档解码和上传原始内容的行为保持不变，五处旧格式入口明确为开放解码边界。未验证真实用户存档或生产上传。
+开发与构建使用正式 Calcit 和 `@calcit/procs` 0.60.1，以及 Respo 0.20.7、UI 0.16.12 和 JS FFI 0.2.34；重新安装依赖后构建。旧存档解码和上传原始内容的行为保持不变，五处旧格式入口明确为开放解码边界。未验证真实用户存档或生产上传。
 
 ### Calcit 0.42.1
 
