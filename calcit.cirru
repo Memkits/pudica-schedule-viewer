@@ -157,7 +157,7 @@
               {}
                 :class-name $ str-spaced css-icon css-place-upload
                 :on-click $ fn (e d!) (hint-fn Async)
-                  js-await $ upload-schedule! content
+                  calcit.js/js-await $ upload-schedule! content
               <> |Upload
           :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> respo.schema/Component) (:features :js-ffi)
@@ -181,7 +181,7 @@
           :schema $ quote String
         'upload-schedule! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn upload-schedule! (content) (hint-fn Async)
-            js-await $ begin-upload content
+            calcit.js/js-await $ begin-upload content
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> Unit) (:features :js-ffi) (:async)
@@ -589,7 +589,7 @@
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             let
                 dayjs-host $ js-cast dayjs 'DayjsFactoryHost
                 plugin $ unsafe-coerce week-of-year JsObject
