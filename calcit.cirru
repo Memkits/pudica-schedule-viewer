@@ -137,6 +137,10 @@
                   {} $ :color |black
                   {}
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :features :io :state
                   d! $ schema/Op :router $ schema/Router :name page
               <> $ if (= icon :code) |Edit |View
           :examples $ []
