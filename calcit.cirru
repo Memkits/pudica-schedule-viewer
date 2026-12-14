@@ -11,38 +11,42 @@
     'app.comp.container $ %{} 'FileEntry
       :defs $ {} $ 'comp-container
         %{} 'CodeEntry (:doc |)
-          :code $ quote $ defcomp comp-container (store-value)
+          :code $ quote $ defcomp comp-container (store)
             let
-                store store-value
                 states $ :states store
                 router $ :router store
                 route-name $ :name router
+                editor-state $ match (.get states :editor)
+                  (:some branch)
+                    match branch
+                      (Map m)
+                        match (.get m :data)
+                          (:some data-node)
+                            match data-node
+                              (Map dm)
+                                match (.get dm :text)
+                                  (:some t)
+                                    match t
+                                      (String s)
+                                        {} $ :text s
+                                      _ $ {} $ :text |
+                                  (:none)
+                                    {} $ :text |
+                              _ $ {} $ :text |
+                          (:none)
+                            {} $ :text |
+                      _ $ {} $ :text |
+                  (:none)
+                    {} $ :text |
+                editor-cursor $ assert-type ([] :editor) (List respo.schema/CoordKey)
               div
                 {} $ :class-name $ str-spaced css/global css/fullscreen css/column
                 match route-name
-                  :home $ let
-                      editor-states $ decode-map-as (>> states :editor) (Map respo.schema/CoordKey app.schema/DraftStateValue)
-                      cursor $ decode-map-as
-                        .unwrap $ get editor-states :cursor
-                        List respo.schema/CoordKey
-                      state $ decode-map-as
-                        match (get editor-states :data)
-                          (:some value)
-                            match value
-                              (Bool flag)
-                                if flag value $ {} $ :text |
-                              (String text)
-                                if (= text |)
-                                  {} $ :text |
-                                  , value
-                              (List _) value
-                              (Map _) value
-                          (:none)
-                            {} $ :text |
-                        Map Tag String
-                    comp-editor cursor state
-                  :viewer $ comp-viewer $ :schedule (:content store)
-                  _ $ <> |Unknown
+                  :home $ assert-type (comp-editor editor-cursor editor-state) respo.schema/ChildNode
+                  :viewer $ assert-type
+                    comp-viewer $ :schedule $ :content store
+                    , respo.schema/ChildNode
+                  _ $ assert-type (<> |Unknown) respo.schema/ChildNode
                 comp-nav route-name
                 comp-upload $ :content store
                 if dev?
@@ -87,9 +91,14 @@
                 button
                   {} (:class-name css/button)
                     :on-click $ fn (e d!)
-                      d! $ schema/Op :content $ schema/read-schedule-document
-                        parse-cirru-edn $ .unwrap $ get state :text
+                      hint-fn $ Fn respo.schema/RespoEvent
+                        Fn schema/Op (-> Unit) (:features :io :state)
+                        -> Unit
+                        :features :io :state
+                      d! $ schema/Op :content $ schema/parse-schedule-document
+                        .unwrap $ get state :text
                       d! $ schema/Op :router $ schema/Router :name :viewer
+                      , &unit
                   <> |Submit
           :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) (Map Tag String) (-> respo.schema/Component)
@@ -124,9 +133,15 @@
       :defs $ {}
         'begin-upload $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn begin-upload (content)
-            js-cast
-              uploadSchedule $ :original content
-              , 'js-ffi.shared/PromiseHost
+            let
+                upload-fn $ js-cast uploadSchedule $ Fn JsObject (-> js-ffi.shared/PromiseHost) (:features :js-ffi)
+                json-text $ match
+                  edn:parse $ :original content
+                  (:ok parsed)
+                    json:stringify $ schema/edn->json parsed
+                  (:err msg) (raise msg)
+                parse-fn $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
+              upload-fn $ parse-fn json-text
           :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> js-ffi.shared/PromiseHost) (:features :js-ffi)
         'comp-link $ %{} 'CodeEntry (:doc |)
@@ -160,8 +175,14 @@
             div
               {}
                 :class-name $ str-spaced css-icon css-place-upload
-                :on-click $ fn (e d!) (hint-fn Async)
+                :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn schema/Op (-> Unit) (:features :io :state)
+                    -> Unit
+                    :async
+                    :features :io :js-ffi :state
                   calcit.js/js-await $ upload-schedule! content
+                  , &unit
               <> |Upload
           :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> respo.schema/Component) (:features :js-ffi)
@@ -498,7 +519,9 @@
         'current-dayjs $ %{} 'CodeEntry
           :doc "|Create a typed Dayjs value for the current time."
           :code $ quote $ defn current-dayjs ()
-            js-cast (dayjs) 'app.comp.viewer/DayjsHost
+            let
+                dayjs-fn $ js-cast dayjs $ Fn (-> JsObject) (:features :js-ffi)
+              js-cast (dayjs-fn) 'app.comp.viewer/DayjsHost
           :examples $ []
           :schema $ quote $ Fn (-> DayjsHost) (:features :js-ffi)
         'dayjs-day $ %{} 'CodeEntry (:doc |)
@@ -540,7 +563,15 @@
         'make-dayjs $ %{} 'CodeEntry
           :doc "|Narrow one Dayjs constructor result to the reviewed host trait."
           :code $ quote $ defn make-dayjs (value)
-            js-cast (dayjs value) 'app.comp.viewer/DayjsHost
+            match value
+              (Number n)
+                let
+                    dayjs-num $ js-cast dayjs $ Fn Number (-> JsObject) (:features :js-ffi)
+                  js-cast (dayjs-num n) 'app.comp.viewer/DayjsHost
+              (String s)
+                let
+                    dayjs-str $ js-cast dayjs $ Fn String (-> JsObject) (:features :js-ffi)
+                  js-cast (dayjs-str s) 'app.comp.viewer/DayjsHost
           :examples $ []
           :schema $ quote $ Fn DayjsInput (-> DayjsHost) (:features :js-ffi)
         'start-of-week $ %{} 'CodeEntry (:doc |)
@@ -604,7 +635,7 @@
               storage-get $ .unwrap-or (get schema/config :storage) |pudica-schedule-viewer
               (:some raw)
                 do
-                  dispatch! $ schema/Op :content $ schema/read-schedule-document (parse-cirru-edn raw)
+                  dispatch! $ schema/Op :content $ schema/parse-schedule-document raw
                   dispatch! $ schema/Op :router $ schema/Router :name :viewer
               (:none) &unit
             println "|App started."
@@ -621,8 +652,12 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (store prev) (render-app!)
                 render-app!
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
+                  hud-str! |ok~ |Ok
+              let
+                  hud-val! $ js-cast hud! $ Fn String JsObject (-> Unit) (:features :io :js-ffi)
+                hud-val! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -632,7 +667,7 @@
               render! (narrow-element target) (comp-container @*reel)
                 fn (raw-op)
                   hint-fn $ Fn schema/Op $ -> Unit
-                  dispatch! $ schema/decode-op raw-op
+                  dispatch! raw-op
               do (eprintln |Mount-target-not-found.) &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
@@ -681,7 +716,7 @@
           :examples $ []
           :schema $ quote StructDef
         'ScheduleDocument $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct ScheduleDocument (:schedule Schedule) (:original Dynamic)
+          :code $ quote $ defstruct ScheduleDocument (:schedule Schedule) (:original String)
           :examples $ []
           :schema $ quote StructDef
         'Store $ %{} 'CodeEntry (:doc |)
@@ -689,7 +724,7 @@
             :states $ Map respo.schema/CoordKey app.schema/DraftStateValue
             :router app.schema/Router
             :content ScheduleDocument
-            :messages $ Map Tag Dynamic
+            :messages $ Map Tag String
           :examples $ []
           :schema $ quote StructDef
         'Task $ %{} 'CodeEntry (:doc "|Task fields used by the schedule viewer.")
@@ -703,160 +738,130 @@
             {} $ :storage |pudica-schedule-viewer
           :examples $ []
           :schema $ quote $ Map Tag String
-        'decode-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn decode-op (op)
-            if-not (enum? op) (raise |Unknown-viewer-operation)
-              if
-                = (enum-definition op) (Some Op)
-                decode-map-as op 'app.schema/Op
-                match op
-                  (:states cursor state)
-                    if (list? cursor)
-                      Op :states
-                        decode-map-as cursor $ List respo.schema/CoordKey
-                        decode-map-as state $ Map Tag String
-                      raise |Invalid-state-cursor
-                  (:content content)
-                    Op :content $ read-schedule-document content
-                  (:router router)
-                    Op :router $ decode-map-as (storage-map router) 'app.schema/Router
-                  (:hydrate-storage data)
-                    let
-                        fields $ storage-map data
-                      Op :hydrate-storage $ decode-map-as
-                        assoc
-                          assoc
-                            assoc fields :router $ storage-map $ .unwrap (get fields :router)
-                            , :content $ restore-schedule-document $ .unwrap (get fields :content)
-                          , :states $ read-draft-states $ .unwrap (get fields :states)
-                        , 'app.schema/Store
-                  _ $ raise |Unknown-viewer-operation
-          :examples $ []
-          :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'decode-schedule $ %{} 'CodeEntry
           :doc "|Validate legacy parsed storage and construct a typed Schedule."
-          :code $ quote $ defn decode-schedule (raw)
-            let
-                content $ storage-map raw
-                tasks $ decode-task-map $ .unwrap (get content :tasks)
-                archives $ decode-task-map $ .unwrap (get content :archives)
-              Schedule :tasks tasks :archives archives
+          :code $ quote $ defn decode-schedule (edn)
+            match edn
+              (:map entries)
+                let
+                    tasks $ match
+                      get entries $ EdnValue :tag |tasks
+                      (:some v) (decode-task-map-edn v)
+                      (:none) (raise "|Missing :tasks")
+                    archives $ match
+                      get entries $ EdnValue :tag |archives
+                      (:some v) (decode-task-map-edn v)
+                      (:none) (raise "|Missing :archives")
+                  Schedule :tasks tasks :archives archives
+              _ $ raise "|Expected a schedule map"
           :examples $ []
-          :schema $ quote $ Fn Input (-> Schedule) (:generics Input)
-        'decode-task $ %{} 'CodeEntry
-          :doc "|Validate one legacy task map and construct a typed Task."
-          :code $ quote $ defn decode-task (raw)
-            let
-                id $ decode-map-as
-                  .unwrap $ get raw :id
-                  , String
-                text $ decode-map-as
-                  .unwrap $ get raw :text
-                  , String
-                created-time $ decode-map-as
-                  .unwrap $ get raw :created-time
-                  , Number
-                done-time $ match (get raw :done-time)
-                  (:some time) (to-number-option time)
-                  (:none) None
-                archived-time $ match (get raw :archived-time)
-                  (:some time) (to-number-option time)
-                  (:none) None
-              Task :id id :text text :created-time created-time :done-time done-time :archived-time archived-time
+          :schema $ quote $ Fn EdnValue (-> Schedule)
+        'decode-task-edn $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-task-edn (raw)
+            match raw
+              (:map entries)
+                let
+                    id $ match
+                      get entries $ EdnValue :tag |id
+                      (:some v)
+                        match v
+                          (:string s) s
+                          _ $ raise "|Expected string :id"
+                      (:none) (raise "|Missing :id")
+                    text $ match
+                      get entries $ EdnValue :tag |text
+                      (:some v)
+                        match v
+                          (:string s) s
+                          _ $ raise "|Expected string :text"
+                      (:none) (raise "|Missing :text")
+                    created-time $ match
+                      get entries $ EdnValue :tag |created-time
+                      (:some v)
+                        match v
+                          (:number n) n
+                          _ $ raise "|Expected number :created-time"
+                      (:none) (raise "|Missing :created-time")
+                    done-time $ match
+                      get entries $ EdnValue :tag |done-time
+                      (:none) None
+                      (:some v)
+                        match v
+                          (:nil) None
+                          (:number n) (Some n)
+                          _ $ raise "|Expected number or nil for :done-time"
+                    archived-time $ match
+                      get entries $ EdnValue :tag |archived-time
+                      (:none) None
+                      (:some v)
+                        match v
+                          (:nil) None
+                          (:number n) (Some n)
+                          _ $ raise "|Expected number or nil for :archived-time"
+                  Task :id id :text text :created-time created-time :done-time done-time :archived-time archived-time
+              _ $ raise "|Expected a task map"
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (-> Task) (:generics V)
-        'decode-task-map $ %{} 'CodeEntry (:doc "|Decode every task in a legacy task map.")
-          :code $ quote $ defn decode-task-map (raw)
-            if (map? raw)
-              filter-map-kv raw $ fn (task-id task)
-                if (string? task-id)
-                  calcit.core/MapEntryDecision :keep task-id $ if
-                    and (struct? task) (&struct:matches? task Task)
-                    assert-type task Task
-                    decode-task $ storage-map task
-                  raise "|Expected a string task key"
-              raise "|Expected a task map"
+          :schema $ quote $ Fn EdnValue (-> Task)
+        'decode-task-map-edn $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-task-map-edn (raw)
+            match raw
+              (:map entries)
+                let
+                    init $ assert-type ({}) (Map String Task)
+                  foldl (to-pairs entries) init $ fn (acc pair)
+                    match (nth pair 0)
+                      (:string task-id)
+                        .assoc acc task-id $ decode-task-edn $ nth pair 1
+                      _ $ raise "|Expected a string task key"
+              _ $ raise "|Expected a task map"
           :examples $ []
-          :schema $ quote $ Fn Input
+          :schema $ quote $ Fn EdnValue
             -> $ Map String Task
-            :generics Input
-            :open :decode
-        'read-draft-states $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn read-draft-states (raw)
-            let
-                source $ if (nil? raw) ({})
-                  decode-map-as raw $ Map respo.schema/CoordKey Dynamic
-                states $ match (get source :cursor)
-                  (:some cursor)
-                    if (nil? cursor) (.dissoc source :cursor) source
-                  (:none) source
-                normalized $ match (get states :editor)
-                  (:some editor)
-                    cond
-                        nil? editor
-                        .dissoc states :editor
-                      (map? editor)
-                        let
-                            branch $ decode-map-as editor $ Map respo.schema/CoordKey Dynamic
-                          match (get branch :data)
-                            (:some data)
-                              if (nil? data)
-                                .assoc states :editor $ .dissoc branch :data
-                                , states
-                            (:none) states
-                      true states
-                  (:none) states
-              decode-map-as normalized $ Map respo.schema/CoordKey DraftStateValue
+        'edn->json $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn edn->json (value)
+            match value
+              (:nil) (JsonValue :null)
+              (:bool b) (JsonValue :bool b)
+              (:number n) (JsonValue :number n)
+              (:string s) (JsonValue :string s)
+              (:tag t) (JsonValue :string t)
+              (:symbol s) (JsonValue :string s)
+              (:list xs)
+                JsonValue :array $ map xs edn->json
+              (:set xs)
+                JsonValue :array $ map (.to-list xs) edn->json
+              (:map entries)
+                let
+                    init $ assert-type ({}) (Map String JsonValue)
+                  JsonValue :object $ foldl (to-pairs entries) init $ fn (acc pair)
+                    let
+                        k $ match (nth pair 0)
+                          (:string s) s
+                          (:tag t) t
+                          (:symbol s) s
+                          (:number n) (str n)
+                          (:bool b) (if b |true |false)
+                          _ |
+                      .assoc acc k $ edn->json $ nth pair 1
           :examples $ []
-          :schema $ quote $ Fn Input
-            -> $ Map respo.schema/CoordKey DraftStateValue
-            :generics Input
-            :open :decode
-        'read-schedule-document $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn read-schedule-document (raw)
-            ScheduleDocument :schedule (decode-schedule raw) :original raw
+          :schema $ quote $ Fn EdnValue (-> JsonValue)
+        'parse-schedule-document $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-schedule-document (text)
+            match (edn:parse text)
+              (:ok parsed)
+                ScheduleDocument :schedule (decode-schedule parsed) :original text
+              (:err msg) (raise msg)
           :examples $ []
-          :schema $ quote $ Fn Input (-> ScheduleDocument) (:generics Input)
-        'restore-schedule-document $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn restore-schedule-document (raw)
-            match (try-decode-map-as raw ScheduleDocument)
-              (:ok document)
-                read-schedule-document $ :original document
-              (:err _) (read-schedule-document raw)
-          :examples $ []
-          :schema $ quote $ Fn Input (-> ScheduleDocument) (:generics Input)
-        'storage-map $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn storage-map (raw)
-            if (struct? raw) (&struct:to-map raw)
-              decode-map-as raw $ Map Tag Dynamic
-          :examples $ []
-          :schema $ quote $ Fn Input
-            -> $ Map Tag Dynamic
-            :generics Input
-            :open :decode
+          :schema $ quote $ Fn String (-> ScheduleDocument)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :router (Router :name :home) :content
-              read-schedule-document $ {}
-                :tasks $ {}
-                :archives $ {}
+              ScheduleDocument :schedule
+                Schedule :tasks ({}) :archives $ {}
+                , :original "|{}\n  :tasks $ {}\n  :archives $ {}"
               , :messages $ {}
           :examples $ []
           :schema $ quote Store
-        'to-number-option $ %{} 'CodeEntry
-          :doc "|Validate a legacy nil-or-number field and return Option<Number>."
-          :code $ quote $ defn to-number-option (value)
-            if (nil? value) None $ if (enum? value)
-              match value
-                (:none) None
-                (:some timestamp)
-                  if (number? timestamp) (Some timestamp) (raise "|Invalid stored timestamp")
-              if (number? value) (Some value) (raise "|Invalid stored timestamp")
-          :examples $ []
-          :schema $ quote $ Fn Input
-            -> $ Option Number
-            :generics Input
-            :open :decode
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
     'app.style $ %{} 'FileEntry
@@ -871,14 +876,34 @@
           :require (respo-ui.core :as ui)
             respo.css :refer $ defstyle
     'app.updater $ %{} 'FileEntry
-      :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+      :defs $ {}
+        'update-draft-state $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn update-draft-state (states cursor data)
+            match (.first cursor)
+              (:none) (.assoc states :data data)
+              (:some key)
+                let
+                    child $ match (.get states key)
+                      (:some existing)
+                        match existing
+                          (Map m) m
+                          _ $ assert-type ({}) (Map respo.schema/CoordKey app.schema/DraftStateValue)
+                      (:none)
+                        assert-type ({}) (Map respo.schema/CoordKey app.schema/DraftStateValue)
+                  .assoc states key $ update-draft-state child (.rest cursor) data
+          :examples $ []
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/DraftStateValue) (List respo.schema/CoordKey) app.schema/DraftStateValue
+            -> $ Map respo.schema/CoordKey app.schema/DraftStateValue
+        'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor state)
-                assoc store :states $ decode-map-as
-                  assoc-in (:states store) (conj cursor :data) state
-                  Map respo.schema/CoordKey app.schema/DraftStateValue
+                let
+                    draft-map $ foldl (to-pairs state)
+                      assert-type ({}) (Map respo.schema/CoordKey app.schema/DraftStateValue)
+                      fn (acc pair)
+                        .assoc acc (nth pair 0) (nth pair 1)
+                  assoc store :states $ update-draft-state (:states store) cursor draft-map
               (:content content) (assoc store :content content)
               (:router router) (assoc store :router router)
               (:hydrate-storage data) data
