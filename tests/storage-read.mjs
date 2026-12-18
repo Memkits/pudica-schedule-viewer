@@ -29,7 +29,7 @@ globalThis.localStorage = localStorage
 const { storage_get } = await import("../js-out/js-ffi.browser.mjs")
 const calcit = await import("../js-out/calcit.core.mjs")
 const { $ednParseValue } = await import("../js-out/$runtime.mjs")
-const { decode_schedule } = await import("../js-out/app.schema.mjs")
+const { decode_schedule, parse_schedule_document, try_parse_schedule_document } = await import("../js-out/app.schema.mjs")
 
 const raw = calcit.option_$o_unwrap_or(storage_get(storageKey), "")
 const parsedRes = $ednParseValue(raw)
@@ -54,4 +54,44 @@ assert.equal(
   "missing",
 )
 
-console.log("storage read, parse, and strict legacy decoding passed")
+const nominalStore = `%{} 'Store
+  :archives $ {}
+    |arch-1 $ %{} 'Task
+      :archived-time $ %:: 'Option 'some 1700000002000
+      :created-time 1700000000000
+      :done-time $ %:: 'Option 'some 1700000001000
+      :done? true
+      :id |arch-1
+      :sort-id |a0
+      :text |Archived-task
+  :dragging-id |
+  :dropping-id |
+  :pointer 0
+  :states $ {}
+    :editor $ {} (:text |draft) (:cursor $ [] :editor) (:open? true) (:count 1)
+  :tasks $ {}
+    |task-2 $ %{} 'Task
+      :archived-time $ %:: 'Option 'none
+      :created-time 1700000000000
+      :done-time $ %:: 'Option 'none
+      :done? false
+      :id |task-2
+      :sort-id |b0
+      :text |Active-task`
+
+const nominalRes = try_parse_schedule_document(nominalStore)
+assert.equal(nominalRes.tag, "ok")
+const nominalDoc = parse_schedule_document(nominalStore)
+const nominalSchedule = nominalDoc.schedule
+const nominalTask = get(nominalSchedule.tasks, "task-2")
+assert.equal(nominalTask.id, "task-2")
+assert.equal(nominalTask.text, "Active-task")
+const nominalArchived = get(nominalSchedule.archives, "arch-1")
+assert.equal(nominalArchived.id, "arch-1")
+
+const invalidRes = try_parse_schedule_document("%{} 'UnknownStore (:x 1)")
+assert.equal(invalidRes.tag, "err")
+const invalidPlainRes = try_parse_schedule_document("do |not-a-map")
+assert.equal(invalidPlainRes.tag, "err")
+
+console.log("storage read, parse, nominal store, and strict legacy decoding passed")
