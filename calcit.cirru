@@ -139,7 +139,8 @@
                   edn:parse $ :original content
                   (:ok parsed)
                     json:stringify $ schema/edn->json parsed
-                  (:err msg) (raise msg)
+                  (:err _)
+                    json:stringify $ schema/schedule->json $ :schedule content
                 parse-fn $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
               upload-fn $ parse-fn json-text
           :examples $ []
@@ -634,9 +635,16 @@
             match
               storage-get $ .unwrap-or (get schema/config :storage) |pudica-schedule-viewer
               (:some raw)
-                do
-                  dispatch! $ schema/Op :content $ schema/parse-schedule-document raw
-                  dispatch! $ schema/Op :router $ schema/Router :name :viewer
+                match (schema/try-parse-schedule-document raw)
+                  (:ok document)
+                    do
+                      dispatch! $ schema/Op :content document
+                      dispatch! $ schema/Op :router $ schema/Router :name :viewer
+                  (:err msg)
+                    do (eprintln "|Failed to parse stored schedule:" msg)
+                      let
+                          hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
+                        hud-str! |error $ str "|存档加载失败：" msg
               (:none) &unit
             println "|App started."
             , &unit
@@ -741,79 +749,23 @@
         'decode-schedule $ %{} 'CodeEntry
           :doc "|Validate legacy parsed storage and construct a typed Schedule."
           :code $ quote $ defn decode-schedule (edn)
-            match edn
-              (:map entries)
-                let
-                    tasks $ match
-                      get entries $ EdnValue :tag |tasks
-                      (:some v) (decode-task-map-edn v)
-                      (:none) (raise "|Missing :tasks")
-                    archives $ match
-                      get entries $ EdnValue :tag |archives
-                      (:some v) (decode-task-map-edn v)
-                      (:none) (raise "|Missing :archives")
-                  Schedule :tasks tasks :archives archives
-              _ $ raise "|Expected a schedule map"
+            match (try-decode-schedule edn)
+              (:ok schedule) schedule
+              (:err msg) (raise msg)
           :examples $ []
           :schema $ quote $ Fn EdnValue (-> Schedule)
         'decode-task-edn $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-task-edn (raw)
-            match raw
-              (:map entries)
-                let
-                    id $ match
-                      get entries $ EdnValue :tag |id
-                      (:some v)
-                        match v
-                          (:string s) s
-                          _ $ raise "|Expected string :id"
-                      (:none) (raise "|Missing :id")
-                    text $ match
-                      get entries $ EdnValue :tag |text
-                      (:some v)
-                        match v
-                          (:string s) s
-                          _ $ raise "|Expected string :text"
-                      (:none) (raise "|Missing :text")
-                    created-time $ match
-                      get entries $ EdnValue :tag |created-time
-                      (:some v)
-                        match v
-                          (:number n) n
-                          _ $ raise "|Expected number :created-time"
-                      (:none) (raise "|Missing :created-time")
-                    done-time $ match
-                      get entries $ EdnValue :tag |done-time
-                      (:none) None
-                      (:some v)
-                        match v
-                          (:nil) None
-                          (:number n) (Some n)
-                          _ $ raise "|Expected number or nil for :done-time"
-                    archived-time $ match
-                      get entries $ EdnValue :tag |archived-time
-                      (:none) None
-                      (:some v)
-                        match v
-                          (:nil) None
-                          (:number n) (Some n)
-                          _ $ raise "|Expected number or nil for :archived-time"
-                  Task :id id :text text :created-time created-time :done-time done-time :archived-time archived-time
-              _ $ raise "|Expected a task map"
+            match (try-decode-task-edn raw)
+              (:ok task) task
+              (:err msg) (raise msg)
           :examples $ []
           :schema $ quote $ Fn EdnValue (-> Task)
         'decode-task-map-edn $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-task-map-edn (raw)
-            match raw
-              (:map entries)
-                let
-                    init $ assert-type ({}) (Map String Task)
-                  foldl (to-pairs entries) init $ fn (acc pair)
-                    match (nth pair 0)
-                      (:string task-id)
-                        .assoc acc task-id $ decode-task-edn $ nth pair 1
-                      _ $ raise "|Expected a string task key"
-              _ $ raise "|Expected a task map"
+            match (try-decode-task-map-edn raw)
+              (:ok tasks) tasks
+              (:err msg) (raise msg)
           :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Map String Task
@@ -845,14 +797,50 @@
                       .assoc acc k $ edn->json $ nth pair 1
           :examples $ []
           :schema $ quote $ Fn EdnValue (-> JsonValue)
+        'option-number->json $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn option-number->json (value)
+            match value
+              (:some n) (JsonValue :number n)
+              (:none) (JsonValue :null)
+          :examples $ []
+          :schema $ quote $ Fn (Option Number) (-> JsonValue)
         'parse-schedule-document $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn parse-schedule-document (text)
-            match (edn:parse text)
-              (:ok parsed)
-                ScheduleDocument :schedule (decode-schedule parsed) :original text
+            match (try-parse-schedule-document text)
+              (:ok document) document
               (:err msg) (raise msg)
           :examples $ []
           :schema $ quote $ Fn String (-> ScheduleDocument)
+        'schedule->json $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn schedule->json (schedule)
+            JsonValue :object $ ->
+              assert-type ({}) (Map String JsonValue)
+              .assoc |tasks $ task-map->json $ :tasks schedule
+              .assoc |archives $ task-map->json $ :archives schedule
+          :examples $ []
+          :schema $ quote $ Fn Schedule (-> JsonValue)
+        'storage-store->schedule $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn storage-store->schedule (stored)
+            Schedule :tasks
+              storage-task-map->task-map $ :tasks stored
+              , :archives $ storage-task-map->task-map $ :archives stored
+          :examples $ []
+          :schema $ quote $ Fn storage/Store (-> Schedule)
+        'storage-task->task $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn storage-task->task (task)
+            Task :id (:id task) :text (:text task) :created-time (:created-time task) :done-time (:done-time task) :archived-time $ :archived-time task
+          :examples $ []
+          :schema $ quote $ Fn storage/Task (-> Task)
+        'storage-task-map->task-map $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn storage-task-map->task-map (entries)
+            let
+                init $ assert-type ({}) (Map String Task)
+              foldl (to-pairs entries) init $ fn (acc pair)
+                .assoc acc (nth pair 0)
+                  storage-task->task $ nth pair 1
+          :examples $ []
+          :schema $ quote $ Fn (Map String storage/Task)
+            -> $ Map String Task
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :router (Router :name :home) :content
@@ -862,8 +850,165 @@
               , :messages $ {}
           :examples $ []
           :schema $ quote Store
+        'task->json $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn task->json (task)
+            JsonValue :object $ ->
+              assert-type ({}) (Map String JsonValue)
+              .assoc |id $ JsonValue :string $ :id task
+              .assoc |text $ JsonValue :string $ :text task
+              .assoc |created-time $ JsonValue :number $ :created-time task
+              .assoc |done-time $ option-number->json $ :done-time task
+              .assoc |archived-time $ option-number->json $ :archived-time task
+          :examples $ []
+          :schema $ quote $ Fn Task (-> JsonValue)
+        'task-map->json $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn task-map->json (tasks)
+            let
+                init $ assert-type ({}) (Map String JsonValue)
+              JsonValue :object $ foldl (to-pairs tasks) init $ fn (acc pair)
+                .assoc acc (nth pair 0)
+                  task->json $ nth pair 1
+          :examples $ []
+          :schema $ quote $ Fn (Map String Task) (-> JsonValue)
+        'try-decode-schedule $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn try-decode-schedule (edn)
+            match edn
+              (:map entries)
+                let?
+                    tasks $ match
+                      get entries $ EdnValue :tag |tasks
+                      (:some v) (try-decode-task-map-edn v)
+                      (:none) (Result :err "|Missing :tasks")
+                    archives $ match
+                      get entries $ EdnValue :tag |archives
+                      (:some v) (try-decode-task-map-edn v)
+                      (:none) (Result :err "|Missing :archives")
+                  Result :ok $ Schedule :tasks tasks :archives archives
+              _ $ Result :err "|Expected a schedule map"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result Schedule String
+        'try-decode-task-edn $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn try-decode-task-edn (raw)
+            match raw
+              (:map entries)
+                let?
+                    id $ match
+                      get entries $ EdnValue :tag |id
+                      (:some v)
+                        match v
+                          (:string s) (Result :ok s)
+                          _ $ Result :err "|Expected string :id"
+                      (:none) (Result :err "|Missing :id")
+                    text $ match
+                      get entries $ EdnValue :tag |text
+                      (:some v)
+                        match v
+                          (:string s) (Result :ok s)
+                          _ $ Result :err "|Expected string :text"
+                      (:none) (Result :err "|Missing :text")
+                    created-time $ match
+                      get entries $ EdnValue :tag |created-time
+                      (:some v)
+                        match v
+                          (:number n) (Result :ok n)
+                          _ $ Result :err "|Expected number :created-time"
+                      (:none) (Result :err "|Missing :created-time")
+                    done-time $ match
+                      get entries $ EdnValue :tag |done-time
+                      (:none) (Result :ok None)
+                      (:some v)
+                        match v
+                          (:nil) (Result :ok None)
+                          (:number n)
+                            Result :ok $ Some n
+                          _ $ Result :err "|Expected number or nil for :done-time"
+                    archived-time $ match
+                      get entries $ EdnValue :tag |archived-time
+                      (:none) (Result :ok None)
+                      (:some v)
+                        match v
+                          (:nil) (Result :ok None)
+                          (:number n)
+                            Result :ok $ Some n
+                          _ $ Result :err "|Expected number or nil for :archived-time"
+                  Result :ok $ Task :id id :text text :created-time created-time :done-time done-time :archived-time archived-time
+              _ $ Result :err "|Expected a task map"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result Task String
+        'try-decode-task-map-edn $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn try-decode-task-map-edn (raw)
+            match raw
+              (:map entries)
+                let
+                    init $ assert-type
+                      Result :ok $ assert-type ({}) (Map String Task)
+                      Result (Map String Task) String
+                  foldl (to-pairs entries) init $ fn (acc pair)
+                    match acc
+                      (:err msg) (Result :err msg)
+                      (:ok m)
+                        match (nth pair 0)
+                          (:string task-id)
+                            match
+                              try-decode-task-edn $ nth pair 1
+                              (:ok task)
+                                Result :ok $ .assoc m task-id task
+                              (:err msg) (Result :err msg)
+                          _ $ Result :err "|Expected a string task key"
+              _ $ Result :err "|Expected a task map"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result (Map String Task) String
+        'try-parse-schedule-document $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn try-parse-schedule-document (text)
+            match (edn:parse text)
+              (:ok parsed)
+                match (try-decode-schedule parsed)
+                  (:ok schedule)
+                    Result :ok $ ScheduleDocument :schedule schedule :original text
+                  (:err msg) (Result :err msg)
+              (:err err-msg)
+                match (try-parse-cirru-edn-as text storage/Store)
+                  (:ok stored)
+                    Result :ok $ ScheduleDocument :schedule (storage-store->schedule stored) :original text
+                  (:err _)
+                    match (try-parse-cirru-edn-as text Schedule)
+                      (:ok schedule)
+                        Result :ok $ ScheduleDocument :schedule schedule :original text
+                      (:err _) (Result :err err-msg)
+          :examples $ []
+          :schema $ quote $ Fn String
+            -> $ Result ScheduleDocument String
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
+          :require $ app.storage :as storage
+    'app.storage $ %{} 'FileEntry
+      :defs $ {}
+        'Store $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct Store
+            :tasks $ Map String app.storage/Task
+            :pointer Number
+            :dragging-id String
+            :dropping-id String
+            :states $ Map respo.schema/CoordKey app.storage/StoredStateValue
+            :archives $ Map String app.storage/Task
+          :examples $ []
+          :schema $ quote StructDef
+        'StoredStateValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion StoredStateValue Bool Number String Tag Symbol (Option app.storage/StoredStateValue) (List app.storage/StoredStateValue) (Set app.storage/StoredStateValue) (Map app.storage/StoredStateValue app.storage/StoredStateValue)
+          :examples $ []
+          :schema $ quote UnionDef
+        'Task $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct Task (:id String) (:text String) (:done? Bool) (:sort-id String) (:created-time Number)
+            :done-time $ Option Number
+            :archived-time $ Option Number
+          :examples $ []
+          :schema $ quote StructDef
+      :ns $ %{} 'NsEntry (:doc |)
+        :code $ quote $ ns app.storage
+          :require $ respo.schema :as respo.schema
     'app.style $ %{} 'FileEntry
       :defs $ {} $ 'css-title
         %{} 'CodeEntry (:doc |)

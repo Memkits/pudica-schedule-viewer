@@ -5,7 +5,7 @@ import weekOfYear from "dayjs/plugin/weekOfYear.js";
 import axios from "axios";
 import * as c from "../js-out/calcit.core.mjs";
 import { $ednParseValue } from "../js-out/$runtime.mjs";
-import { Op, decode_schedule, decode_task_edn, parse_schedule_document, store } from "../js-out/app.schema.mjs";
+import { Op, decode_schedule, decode_task_edn, parse_schedule_document, store, try_parse_schedule_document } from "../js-out/app.schema.mjs";
 import { updater } from "../js-out/app.updater.mjs";
 import { comp_container } from "../js-out/app.comp.container.mjs";
 import { comp_viewer, comp_time, format_duration, get_done_time, format_dayjs } from "../js-out/app.comp.viewer.mjs";
@@ -151,6 +151,57 @@ test("upload bridge checks the Promise and preserves raw content and rejection",
     const failure = new Error("synthetic upload rejection");
     axios.defaults.adapter = async () => { throw failure; };
     await assert.rejects(upload_schedule_$x_(document), error => error === failure);
+  } finally {
+    axios.defaults.adapter = originalAdapter;
+  }
+});
+
+test("nominal pudica-schedule %{} 'Store EDN parses, renders, and uploads cleanly", async () => {
+  const nominalStoreText = `%{} 'Store
+  :tasks $ {}
+    |active $ %{} 'Task
+      :id |active
+      :text "|nominal active"
+      :done? false
+      :sort-id |a0
+      :created-time ${Date.UTC(2024, 0, 1, 12)}
+      :done-time $ %:: 'Option 'none
+      :archived-time $ %:: 'Option 'none
+  :pointer 0
+  :dragging-id |
+  :dropping-id |
+  :states $ {}
+  :archives $ {}
+    |archived $ %{} 'Task
+      :id |archived
+      :text "|nominal archived"
+      :done? true
+      :sort-id |b0
+      :created-time ${Date.UTC(2024, 0, 1, 12)}
+      :done-time $ %:: 'Option 'some ${Date.UTC(2024, 0, 3, 12)}
+      :archived-time $ %:: 'Option 'some ${Date.UTC(2024, 0, 4, 12)}`;
+
+  const res = try_parse_schedule_document(nominalStoreText);
+  assert.equal(res.tag, "ok");
+  const document = parse_schedule_document(nominalStoreText);
+  const html = make_string(comp_viewer(field(document, t.schedule)));
+  assert.ok(html.includes("nominal active"));
+  assert.ok(html.includes("nominal archived"));
+
+  const originalAdapter = axios.defaults.adapter;
+  const calls = [];
+  try {
+    axios.defaults.adapter = async config => {
+      calls.push(config);
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    };
+    await begin_upload(document);
+    assert.equal(calls.length, 1);
+    const payload = JSON.parse(calls[0].data);
+    assert.equal(payload.tasks.active.text, "nominal active");
+    assert.equal(payload.tasks.active["done-time"], null);
+    assert.equal(payload.archives.archived.text, "nominal archived");
+    assert.equal(payload.archives.archived["done-time"], Date.UTC(2024, 0, 3, 12));
   } finally {
     axios.defaults.adapter = originalAdapter;
   }
