@@ -80,7 +80,7 @@
                 :placeholder $ .unwrap $ get state :text
                 :class-name css-textbox
                 :on-input $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn schema/Op $ -> Unit
                     -> Unit
                   d! $ schema/Op :states cursor $ assoc state :text
@@ -91,7 +91,7 @@
                 button
                   {} (:class-name css/button)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn schema/Op (-> Unit) (:features :io :state)
                         -> Unit
                         :features :io :state
@@ -153,7 +153,7 @@
                   {} $ :color |black
                   {}
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :features :io :state
@@ -177,7 +177,7 @@
               {}
                 :class-name $ str-spaced css-icon css-place-upload
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn schema/Op (-> Unit) (:features :io :state)
                     -> Unit
                     :async
@@ -206,7 +206,7 @@
           :examples $ []
           :schema $ quote String
         'upload-schedule! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn upload-schedule! (content) (hint-fn Async)
+          :code $ quote $ defn upload-schedule! (content) (fn-type Async)
             calcit.js/js-await $ begin-upload content
             , &unit
           :examples $ []
@@ -272,10 +272,9 @@
                 :border-radius |0px
               -> tasks (distinct-values) (&set:to-list)
                 sort $ fn (task-a task-b)
-                  hint-fn $ Fn schema/Task schema/Task $ -> Number
                   &compare (:created-time task-a) (:created-time task-b)
                 map $ fn (task)
-                  hint-fn $ Fn schema/Task $ -> (List ScheduleRowItem)
+                  fn-type $ Fn schema/Task $ -> (List ScheduleRowItem)
                   [] (:id task)
                     div ({})
                       comp-time $ Some $ :created-time task
@@ -311,7 +310,7 @@
                 {} $ :class-name css-tasks-container
                 -> tasks (sort by-latest-task)
                   map $ fn (task)
-                    hint-fn $ Fn schema/Task $ -> (List ScheduleRowItem)
+                    fn-type $ Fn schema/Task $ -> (List ScheduleRowItem)
                     [] (:id task)
                       div
                         {} $ :class-name css-task-item
@@ -342,7 +341,6 @@
                 tasks $ &set:to-list $ distinct-values (:archives content)
                 tasks-by-year $ assert-type
                   group-by tasks $ fn (task)
-                    hint-fn $ Fn schema/Task $ -> Number
                     dayjs-year $ get-done-time task
                   Map Number $ List schema/Task
                 years $ sort
@@ -363,14 +361,13 @@
                 list->
                   {} $ :class-name css/column
                   map years $ fn (year)
-                    hint-fn $ Fn Number $ -> (List ScheduleRowItem)
+                    fn-type $ Fn Number $ -> (List ScheduleRowItem)
                     let
                         tasks-in-year $ assert-type
                           .unwrap-or (get tasks-by-year year) ([])
                           List schema/Task
                         tasks-by-week $ assert-type
                           group-by tasks-in-year $ fn (task)
-                            hint-fn $ Fn schema/Task $ -> Number
                             dayjs-week $ get-done-time task
                           Map Number $ List schema/Task
                         weeks $ sort
@@ -383,14 +380,13 @@
                         list->
                           {} $ :class-name css/column
                           map weeks $ fn (week)
-                            hint-fn $ Fn Number $ -> (List ScheduleRowItem)
+                            fn-type $ Fn Number $ -> (List ScheduleRowItem)
                             let
                                 tasks-in-week $ assert-type
                                   .unwrap-or (get tasks-by-week week) ([])
                                   List schema/Task
                                 tasks-by-day $ assert-type
                                   group-by tasks-in-week $ fn (task)
-                                    hint-fn $ Fn schema/Task $ -> Number
                                     dayjs-day $ get-done-time task
                                   Map Number $ List schema/Task
                                 days $ -> (range 1 6)
@@ -403,7 +399,6 @@
                                   (:none) (current-dayjs)
                                 amount $ -> days
                                   map $ fn (day)
-                                    hint-fn $ Fn Number $ -> Number
                                     .len $ assert-type
                                       .unwrap-or (get tasks-by-day day) ([])
                                       List schema/Task
@@ -418,7 +413,7 @@
                                   {} $ :class-name css-day-list
                                   -> days (reverse)
                                     map $ fn (day)
-                                      hint-fn $ Fn Number $ -> (List ScheduleRowItem)
+                                      fn-type $ Fn Number $ -> (List ScheduleRowItem)
                                       [] day $ comp-day-card day
                                         assert-type
                                           .unwrap-or (get tasks-by-day day) ([])
@@ -620,6 +615,7 @@
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
             reset! *reel $ updater @*reel op (generate-id!) (now-ms)
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
@@ -631,7 +627,6 @@
                 plugin $ unsafe-coerce week-of-year JsObject
               dayjs-host .extend! plugin
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             match
               storage-get $ .unwrap-or (get schema/config :storage) |pudica-schedule-viewer
               (:some raw)
@@ -657,9 +652,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (store prev) (render-app!)
-                render-app!
+              do (clear-cache!) (render-app!)
                 let
                     hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
                   hud-str! |ok~ |Ok
@@ -674,7 +667,7 @@
             if-let (target mount-target)
               render! (narrow-element target) (comp-container @*reel)
                 fn (raw-op)
-                  hint-fn $ Fn schema/Op $ -> Unit
+                  fn-type $ Fn schema/Op $ -> Unit
                   dispatch! raw-op
               do (eprintln |Mount-target-not-found.) &unit
           :examples $ []
