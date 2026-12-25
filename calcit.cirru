@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |js-ffi/
+    {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {} $ 'comp-container
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
                 states $ :states store
@@ -52,24 +51,22 @@
                 if dev?
                   Some $ comp-inspect |Store store $ {}
                   , None
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store (-> respo.schema/Component)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo.util.format :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> <> div button textarea span
-            respo.comp.space :refer $ =<
-            respo.comp.inspect :refer $ comp-inspect
-            app.config :refer $ dev?
-            app.comp.nav :refer $ comp-nav comp-upload
-            app.comp.editor :refer $ comp-editor
-            app.comp.viewer :refer $ comp-viewer
-            respo-ui.css :as css
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo.util.format :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> <> div button textarea span
+          respo.comp.space :refer $ =<
+          respo.comp.inspect :refer $ comp-inspect
+          app.config :refer $ dev?
+          app.comp.nav :refer $ comp-nav comp-upload
+          app.comp.editor :refer $ comp-editor
+          app.comp.viewer :refer $ comp-viewer
+          respo-ui.css :as css
     'app.comp.editor $ %{} 'FileEntry
       :defs $ {}
-        'comp-editor $ %{} 'CodeEntry (:doc |)
+        'comp-editor $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-editor (cursor state)
             div
               {}
@@ -100,9 +97,8 @@
                       d! $ schema/Op :router $ schema/Router :name :viewer
                       , &unit
                   <> |Submit
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) (Map Tag String) (-> respo.schema/Component)
-        'css-textbox $ %{} 'CodeEntry (:doc |)
+        'css-textbox $ %{} 'CodeEntry
           :code $ quote $ defstyle css-textbox
             {} $ |$0 $ {} (:outline :none)
               :border $ str "|1px solid " $ hsl 0 0 80
@@ -116,22 +112,20 @@
               :height 400
               :line-height |1.6em
               :white-space :nowrap
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.editor
-          :require
-            respo.util.format :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp <> div button textarea span
-            respo.comp.space :refer $ space-x
-            respo-ui.comp.icon :refer $ comp-icon
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            app.schema :as schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.editor $ :require
+          respo.util.format :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp <> div button textarea span
+          respo.comp.space :refer $ space-x
+          respo-ui.comp.icon :refer $ comp-icon
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          app.schema :as schema
     'app.comp.nav $ %{} 'FileEntry
       :defs $ {}
-        'begin-upload $ %{} 'CodeEntry (:doc |)
+        'begin-upload $ %{} 'CodeEntry
           :code $ quote $ defn begin-upload (content)
             let
                 upload-fn $ js-cast uploadSchedule $ Fn JsObject (-> js-ffi.shared/PromiseHost) (:features :js-ffi)
@@ -143,9 +137,8 @@
                     json:stringify $ schema/schedule->json $ :schedule content
                 parse-fn $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
               upload-fn $ parse-fn json-text
-          :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> js-ffi.shared/PromiseHost) (:features :js-ffi)
-        'comp-link $ %{} 'CodeEntry (:doc |)
+        'comp-link $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-link (page icon active?)
             div
               {} (:class-name css-icon)
@@ -159,9 +152,8 @@
                     :features :io :state
                   d! $ schema/Op :router $ schema/Router :name page
               <> $ if (= icon :code) |Edit |View
-          :examples $ []
           :schema $ quote $ Fn Tag Tag Bool (-> respo.schema/Component)
-        'comp-nav $ %{} 'CodeEntry (:doc |)
+        'comp-nav $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-nav (current-page)
             div
               {} $ :class-name css-nav
@@ -169,9 +161,8 @@
               comp-link :home :code $ = current-page :home
               space-x 8
               comp-link :viewer :monitor $ = current-page :viewer
-          :examples $ []
           :schema $ quote $ Fn Tag (-> respo.schema/Component)
-        'comp-upload $ %{} 'CodeEntry (:doc |)
+        'comp-upload $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-upload (content)
             div
               {}
@@ -185,42 +176,36 @@
                   calcit.js/js-await $ upload-schedule! content
                   , &unit
               <> |Upload
-          :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> respo.schema/Component) (:features :js-ffi)
-        'css-icon $ %{} 'CodeEntry (:doc |)
+        'css-icon $ %{} 'CodeEntry
           :code $ quote $ defstyle css-icon
             {} $ |$0 $ {} (:margin |8) (:font-size 16) (:cursor :pointer)
               :color $ hsl 0 0 70
-          :examples $ []
           :schema $ quote String
-        'css-nav $ %{} 'CodeEntry (:doc |)
+        'css-nav $ %{} 'CodeEntry
           :code $ quote $ defstyle css-nav
             {} $ |$0 $ {} (:display |flex) (:align-items |stretch) (:flex-direction |row) (:position :absolute) (:bottom 0) (:right 0) (:padding 8) (:justify-content :flex-end)
               :background-color $ hsl 0 0 96
               :gap 4
-          :examples $ []
           :schema $ quote String
-        'css-place-upload $ %{} 'CodeEntry (:doc |)
+        'css-place-upload $ %{} 'CodeEntry
           :code $ quote $ defstyle css-place-upload
             {} $ |$0 $ {} (:position :absolute) (:top 8) (:right 8)
-          :examples $ []
           :schema $ quote String
-        'upload-schedule! $ %{} 'CodeEntry (:doc |)
+        'upload-schedule! $ %{} 'CodeEntry
           :code $ quote $ defn upload-schedule! (content) (fn-type Async)
             calcit.js/js-await $ begin-upload content
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/ScheduleDocument (-> Unit) (:features :js-ffi) (:async)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.nav
-          :require
-            respo.util.format :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> <> div button textarea span
-            respo.comp.space :refer $ space-x
-            respo.css :refer $ defstyle
-            |../upload.mjs :refer $ uploadSchedule
-            app.schema :as schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.nav $ :require
+          respo.util.format :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> <> div button textarea span
+          respo.comp.space :refer $ space-x
+          respo.css :refer $ defstyle
+          |../upload.mjs :refer $ uploadSchedule
+          app.schema :as schema
     'app.comp.viewer $ %{} 'FileEntry
       :defs $ {}
         'DayjsHost $ %{} 'CodeEntry (:doc "|Typed Dayjs methods used by schedule rendering.")
@@ -232,27 +217,22 @@
             .startOf $ Fn app.comp.viewer/DayjsHost String $ -> app.comp.viewer/DayjsHost
             .add $ Fn app.comp.viewer/DayjsHost Number String $ -> app.comp.viewer/DayjsHost
             .diff $ Fn app.comp.viewer/DayjsHost app.comp.viewer/DayjsHost String $ -> Number
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} (:add |add) (:day |day) (:diff |diff) (:format |format) (:startOf |startOf) (:week |week) (:year |year)
           :schema $ quote Trait
-        'DayjsInput $ %{} 'CodeEntry (:doc |)
+        'DayjsInput $ %{} 'CodeEntry
           :code $ quote $ defunion DayjsInput Number String
-          :examples $ []
           :schema $ quote UnionDef
-        'ScheduleRowItem $ %{} 'CodeEntry (:doc |)
+        'ScheduleRowItem $ %{} 'CodeEntry
           :code $ quote $ defunion ScheduleRowItem String Number respo.schema/Element respo.schema/Component
-          :examples $ []
           :schema $ quote UnionDef
-        'add-days $ %{} 'CodeEntry (:doc |)
+        'add-days $ %{} 'CodeEntry
           :code $ quote $ defn add-days (value amount) (value .add amount |day)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost Number (-> DayjsHost) (:features :js-ffi)
-        'by-larger $ %{} 'CodeEntry (:doc |)
+        'by-larger $ %{} 'CodeEntry
           :code $ quote $ defn by-larger (x y) (&compare y x)
-          :examples $ []
           :schema $ quote $ Fn Number Number (-> Number)
-        'by-latest-task $ %{} 'CodeEntry (:doc |)
+        'by-latest-task $ %{} 'CodeEntry
           :code $ quote $ defn by-latest-task (task-a task-b)
             let
                 done-a $ .unwrap-or (:done-time task-a) 0
@@ -261,9 +241,8 @@
                 archived-b $ .unwrap-or (:archived-time task-b) 0
                 ret $ if (= done-b done-a) (< archived-b archived-a) (< done-b done-a)
               if ret -1 1
-          :examples $ []
           :schema $ quote $ Fn schema/Task schema/Task (-> Number)
-        'comp-active-tasks $ %{} 'CodeEntry (:doc |)
+        'comp-active-tasks $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-active-tasks (tasks)
             list->
               {} $ :style $ {} (:padding "|4px 8px")
@@ -280,9 +259,8 @@
                       comp-time $ Some $ :created-time task
                       space-x 8
                       <> $ :text task
-          :examples $ []
           :schema $ quote $ Fn (Map String schema/Task) (-> respo.schema/Component)
-        'comp-day $ %{} 'CodeEntry (:doc |)
+        'comp-day $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-day (day month-date amount)
             div
               {} $ :class-name css-day
@@ -294,9 +272,8 @@
               space-x 8
               <> (str "|(" amount "|)")
                 {} $ :font-size 12
-          :examples $ []
           :schema $ quote $ Fn Number String Number (-> respo.schema/Component)
-        'comp-day-card $ %{} 'CodeEntry (:doc |)
+        'comp-day-card $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-day-card (day tasks week-start)
             div
               {} $ :class-name $ str-spaced css/column css-day-card
@@ -323,9 +300,8 @@
                           span
                             {} $ :class-name css-task-duration
                             <> $ format-duration task
-          :examples $ []
           :schema $ quote $ Fn Number (List schema/Task) DayjsHost (-> respo.schema/Component)
-        'comp-time $ %{} 'CodeEntry (:doc |)
+        'comp-time $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-time (time)
             span
               {} $ :class-name css-time
@@ -333,9 +309,8 @@
                 (:some value)
                   <> $ format-dayjs (make-dayjs value) |HH:mm
                 (:none) (<> |??:??)
-          :examples $ []
           :schema $ quote $ Fn (Option Number) (-> respo.schema/Component)
-        'comp-viewer $ %{} 'CodeEntry (:doc |)
+        'comp-viewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-viewer (content)
             let
                 tasks $ &set:to-list $ distinct-values (:archives content)
@@ -419,9 +394,8 @@
                                           .unwrap-or (get tasks-by-day day) ([])
                                           List schema/Task
                                         , week-start
-          :examples $ []
           :schema $ quote $ Fn schema/Schedule (-> respo.schema/Component)
-        'comp-week $ %{} 'CodeEntry (:doc |)
+        'comp-week $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-week (week amount week-start first-day last-day)
             div
               {} $ :class-name css-week
@@ -434,19 +408,16 @@
                 <> $ str
                   format-dayjs (add-days week-start first-day) |YYYY-MM-DD
                   , "| ~ " $ format-dayjs (add-days week-start last-day) |YYYY-MM-DD
-          :examples $ []
           :schema $ quote $ Fn Number Number DayjsHost Number Number (-> respo.schema/Component)
-        'comp-year $ %{} 'CodeEntry (:doc |)
+        'comp-year $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-year (year)
             <> (str year) (str-spaced style/css-title css-year)
-          :examples $ []
           :schema $ quote $ Fn Number (-> respo.schema/Component)
-        'css-day $ %{} 'CodeEntry (:doc |)
+        'css-day $ %{} 'CodeEntry
           :code $ quote $ defstyle css-day
             {} $ |$0 $ {} (:font-weight |300) (:font-family ui/font-fancy) (:font-size 20)
-          :examples $ []
           :schema $ quote String
-        'css-day-card $ %{} 'CodeEntry (:doc |)
+        'css-day-card $ %{} 'CodeEntry
           :code $ quote $ defstyle css-day-card
             {}
               |$0 $ {} (:padding "|4px 8px")
@@ -460,57 +431,47 @@
                 :min-height 72
               |$0:hover $ {} $ :box-shadow
                 str "|1px 1px 6px " $ hsl 0 0 0 0.2
-          :examples $ []
           :schema $ quote String
-        'css-day-list $ %{} 'CodeEntry (:doc |)
+        'css-day-list $ %{} 'CodeEntry
           :code $ quote $ defstyle css-day-list
             {} $ |$0 $ {} (:display |flex) (:align-items :stretch) (:flex-direction |row) (:flex-wrap :wrap) (:border-top "|1px solid #f8f8f8ca") (:padding-top 16) (:padding-left 16) (:gap 16)
-          :examples $ []
           :schema $ quote String
-        'css-task-duration $ %{} 'CodeEntry (:doc |)
+        'css-task-duration $ %{} 'CodeEntry
           :code $ quote $ defstyle css-task-duration
             {} $ |$0 $ {} (:font-size 12)
               :color $ hsl 0 0 70
-          :examples $ []
           :schema $ quote String
-        'css-task-item $ %{} 'CodeEntry (:doc |)
+        'css-task-item $ %{} 'CodeEntry
           :code $ quote $ defstyle css-task-item
             {} $ |$0 $ {} (:display :flex) (:flex-direction :column) (:margin-bottom 4)
-          :examples $ []
           :schema $ quote String
-        'css-task-text $ %{} 'CodeEntry (:doc |)
+        'css-task-text $ %{} 'CodeEntry
           :code $ quote $ defstyle css-task-text
             {} $ |$0 $ {} (:flex |1) (:text-align :left) (:line-height |1.4em) (:padding-top 2)
-          :examples $ []
           :schema $ quote String
-        'css-task-top $ %{} 'CodeEntry (:doc |)
+        'css-task-top $ %{} 'CodeEntry
           :code $ quote $ defstyle css-task-top
             {} $ |$0 $ {} (:display :flex) (:align-items :center) (:gap 8) (:line-height |14px)
-          :examples $ []
           :schema $ quote String
-        'css-tasks-container $ %{} 'CodeEntry (:doc |)
+        'css-tasks-container $ %{} 'CodeEntry
           :code $ quote $ defstyle css-tasks-container
             {} $ |$0 $ {} (:padding-left 4) (:min-width 200) (:display :flex) (:flex-direction :column) (:gap 4)
-          :examples $ []
           :schema $ quote String
-        'css-time $ %{} 'CodeEntry (:doc |)
+        'css-time $ %{} 'CodeEntry
           :code $ quote $ defstyle css-time
             {} $ |$0 $ {} (:font-size 10) (:font-family ui/font-code) (:vertical-align :top)
               :color $ hsl 0 0 70
               :min-width 40
               :display :inline-block
-          :examples $ []
           :schema $ quote String
-        'css-week $ %{} 'CodeEntry (:doc |)
+        'css-week $ %{} 'CodeEntry
           :code $ quote $ defstyle css-week
             {} $ |$0 $ {} (:font-weight |100) (:font-family ui/font-fancy) (:font-size 16)
-          :examples $ []
           :schema $ quote String
-        'css-year $ %{} 'CodeEntry (:doc |)
+        'css-year $ %{} 'CodeEntry
           :code $ quote $ defstyle css-year
             {} $ |$0 $ {}
               :border-bottom $ str "|1px solid " $ hsl 0 0 94
-          :examples $ []
           :schema $ quote String
         'current-dayjs $ %{} 'CodeEntry
           :doc "|Create a typed Dayjs value for the current time."
@@ -518,43 +479,35 @@
             let
                 dayjs-fn $ js-cast dayjs $ Fn (-> JsObject) (:features :js-ffi)
               js-cast (dayjs-fn) 'app.comp.viewer/DayjsHost
-          :examples $ []
           :schema $ quote $ Fn (-> DayjsHost) (:features :js-ffi)
-        'dayjs-day $ %{} 'CodeEntry (:doc |)
+        'dayjs-day $ %{} 'CodeEntry
           :code $ quote $ defn dayjs-day (value) (value .day)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost (-> Number) (:features :js-ffi)
-        'dayjs-week $ %{} 'CodeEntry (:doc |)
+        'dayjs-week $ %{} 'CodeEntry
           :code $ quote $ defn dayjs-week (value) (value .week)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost (-> Number) (:features :js-ffi)
-        'dayjs-year $ %{} 'CodeEntry (:doc |)
+        'dayjs-year $ %{} 'CodeEntry
           :code $ quote $ defn dayjs-year (value) (value .year)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost (-> Number) (:features :js-ffi)
-        'diff-days $ %{} 'CodeEntry (:doc |)
+        'diff-days $ %{} 'CodeEntry
           :code $ quote $ defn diff-days (later earlier) (later .diff earlier |day)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost DayjsHost (-> Number) (:features :js-ffi)
-        'format-dayjs $ %{} 'CodeEntry (:doc |)
+        'format-dayjs $ %{} 'CodeEntry
           :code $ quote $ defn format-dayjs (value pattern) (value .format pattern)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost String (-> String) (:features :js-ffi)
-        'format-duration $ %{} 'CodeEntry (:doc |)
+        'format-duration $ %{} 'CodeEntry
           :code $ quote $ defn format-duration (task)
             let
                 done $ get-done-time task
                 created $ make-dayjs $ :created-time task
                 days $ diff-days done created
               str (+ days 1) |d
-          :examples $ []
           :schema $ quote $ Fn schema/Task (-> String)
-        'get-done-time $ %{} 'CodeEntry (:doc |)
+        'get-done-time $ %{} 'CodeEntry
           :code $ quote $ defn get-done-time (task)
             match (:done-time task)
               (:some value) (make-dayjs value)
               (:none) (make-dayjs |2021-01-01)
-          :examples $ []
           :schema $ quote $ Fn schema/Task (-> DayjsHost)
         'make-dayjs $ %{} 'CodeEntry
           :doc "|Narrow one Dayjs constructor result to the reviewed host trait."
@@ -568,58 +521,51 @@
                 let
                     dayjs-str $ js-cast dayjs $ Fn String (-> JsObject) (:features :js-ffi)
                   js-cast (dayjs-str s) 'app.comp.viewer/DayjsHost
-          :examples $ []
           :schema $ quote $ Fn DayjsInput (-> DayjsHost) (:features :js-ffi)
-        'start-of-week $ %{} 'CodeEntry (:doc |)
+        'start-of-week $ %{} 'CodeEntry
           :code $ quote $ defn start-of-week (value) (value .startOf |week)
-          :examples $ []
           :schema $ quote $ Fn DayjsHost (-> DayjsHost) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.viewer
-          :require
-            respo.util.format :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> list-> <> div button textarea span
-            respo.comp.space :refer $ space-x
-            app.schema :as schema
-            respo-ui.comp.icon :refer $ comp-icon
-            |dayjs :default dayjs
-            app.style :as style
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.viewer $ :require
+          respo.util.format :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> list-> <> div button textarea span
+          respo.comp.space :refer $ space-x
+          app.schema :as schema
+          respo-ui.comp.icon :refer $ comp-icon
+          |dayjs :default dayjs
+          app.style :as style
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
     'app.config $ %{} 'FileEntry
       :defs $ {} $ 'dev?
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ def dev?
             let
                 mode $ .unwrap-or (get-env |mode) |release
               = mode |dev
-          :examples $ []
           :schema $ quote Bool
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel schema/store
-          :examples $ []
           :schema $ quote $ Ref schema/Store
-        'DayjsFactoryHost $ %{} 'CodeEntry (:doc |)
+        'DayjsFactoryHost $ %{} 'CodeEntry
           :code $ quote $ deftrait DayjsFactoryHost
             .extend! $ Fn app.main/DayjsFactoryHost JsObject $ -> app.main/DayjsFactoryHost
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :extend! |extend
           :schema $ quote Trait
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
             reset! *reel $ updater @*reel op (generate-id!) (now-ms)
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             let
@@ -643,13 +589,11 @@
               (:none) &unit
             println "|App started."
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target (query-selector |.app)
-          :examples $ []
           :schema $ quote $ Option js-ffi.browser/DomElementHost
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!) (render-app!)
@@ -660,84 +604,72 @@
                   hud-val! $ js-cast hud! $ Fn String JsObject (-> Unit) (:features :io :js-ffi)
                 hud-val! |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             if-let (target mount-target)
               render! (narrow-element target) (comp-container @*reel)
                 fn (raw-op)
-                  fn-type $ Fn schema/Op $ -> Unit
+                  fn-type $ Fn schema/Op (-> Unit) (:features :io :state)
                   dispatch! raw-op
               do (eprintln |Mount-target-not-found.) &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
-        'ssr? $ %{} 'CodeEntry (:doc |)
+        'ssr? $ %{} 'CodeEntry
           :code $ quote $ def ssr?
             .some? $ query-selector |meta.respo-ssr
-          :examples $ []
           :schema $ quote Bool
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render! clear-cache! realize-ssr!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            |dayjs :default dayjs
-            |dayjs/plugin/weekOfYear :default week-of-year
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            app.config :as config
-            js-ffi.browser :refer $ storage-get query-selector
-            js-ffi.shared :refer $ now-ms
-            respo.ffi.browser :refer $ narrow-element
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render! clear-cache! realize-ssr!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          |dayjs :default dayjs
+          |dayjs/plugin/weekOfYear :default week-of-year
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          app.config :as config
+          js-ffi.browser :refer $ storage-get query-selector
+          js-ffi.shared :refer $ now-ms
+          respo.ffi.browser :refer $ narrow-element
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'DraftStateValue $ %{} 'CodeEntry (:doc |)
+        'DraftStateValue $ %{} 'CodeEntry
           :code $ quote $ defunion DraftStateValue String Bool (List respo.schema/CoordKey) (Map respo.schema/CoordKey app.schema/DraftStateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag String)
             :content ScheduleDocument
             :router app.schema/Router
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'Router $ %{} 'CodeEntry (:doc |)
+        'Router $ %{} 'CodeEntry
           :code $ quote $ defstruct Router (:name Tag)
-          :examples $ []
           :schema $ quote StructDef
         'Schedule $ %{} 'CodeEntry (:doc "|Decoded active and archived task collections.")
           :code $ quote $ defstruct Schedule
             :tasks $ Map String app.schema/Task
             :archives $ Map String app.schema/Task
-          :examples $ []
           :schema $ quote StructDef
-        'ScheduleDocument $ %{} 'CodeEntry (:doc |)
+        'ScheduleDocument $ %{} 'CodeEntry
           :code $ quote $ defstruct ScheduleDocument (:schedule Schedule) (:original String)
-          :examples $ []
           :schema $ quote StructDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey app.schema/DraftStateValue
             :router app.schema/Router
             :content ScheduleDocument
             :messages $ Map Tag String
-          :examples $ []
           :schema $ quote StructDef
         'Task $ %{} 'CodeEntry (:doc "|Task fields used by the schedule viewer.")
           :code $ quote $ defstruct Task (:id String) (:text String) (:created-time Number)
             :done-time $ Option Number
             :archived-time $ Option Number
-          :examples $ []
           :schema $ quote StructDef
-        'config $ %{} 'CodeEntry (:doc |)
+        'config $ %{} 'CodeEntry
           :code $ quote $ def config
             {} $ :storage |pudica-schedule-viewer
-          :examples $ []
           :schema $ quote $ Map Tag String
         'decode-schedule $ %{} 'CodeEntry
           :doc "|Validate legacy parsed storage and construct a typed Schedule."
@@ -745,24 +677,21 @@
             match (try-decode-schedule edn)
               (:ok schedule) schedule
               (:err msg) (raise msg)
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> Schedule)
-        'decode-task-edn $ %{} 'CodeEntry (:doc |)
+        'decode-task-edn $ %{} 'CodeEntry
           :code $ quote $ defn decode-task-edn (raw)
             match (try-decode-task-edn raw)
               (:ok task) task
               (:err msg) (raise msg)
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> Task)
-        'decode-task-map-edn $ %{} 'CodeEntry (:doc |)
+        'decode-task-map-edn $ %{} 'CodeEntry
           :code $ quote $ defn decode-task-map-edn (raw)
             match (try-decode-task-map-edn raw)
               (:ok tasks) tasks
               (:err msg) (raise msg)
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Map String Task
-        'edn->json $ %{} 'CodeEntry (:doc |)
+        'edn->json $ %{} 'CodeEntry
           :code $ quote $ defn edn->json (value)
             match value
               (:nil) (JsonValue :null)
@@ -788,62 +717,54 @@
                           (:bool b) (if b |true |false)
                           _ |
                       .assoc acc k $ edn->json $ nth pair 1
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> JsonValue)
-        'option-number->json $ %{} 'CodeEntry (:doc |)
+        'option-number->json $ %{} 'CodeEntry
           :code $ quote $ defn option-number->json (value)
             match value
               (:some n) (JsonValue :number n)
               (:none) (JsonValue :null)
-          :examples $ []
           :schema $ quote $ Fn (Option Number) (-> JsonValue)
-        'parse-schedule-document $ %{} 'CodeEntry (:doc |)
+        'parse-schedule-document $ %{} 'CodeEntry
           :code $ quote $ defn parse-schedule-document (text)
             match (try-parse-schedule-document text)
               (:ok document) document
               (:err msg) (raise msg)
-          :examples $ []
           :schema $ quote $ Fn String (-> ScheduleDocument)
-        'schedule->json $ %{} 'CodeEntry (:doc |)
+        'schedule->json $ %{} 'CodeEntry
           :code $ quote $ defn schedule->json (schedule)
             JsonValue :object $ ->
               assert-type ({}) (Map String JsonValue)
               .assoc |tasks $ task-map->json $ :tasks schedule
               .assoc |archives $ task-map->json $ :archives schedule
-          :examples $ []
           :schema $ quote $ Fn Schedule (-> JsonValue)
-        'storage-store->schedule $ %{} 'CodeEntry (:doc |)
+        'storage-store->schedule $ %{} 'CodeEntry
           :code $ quote $ defn storage-store->schedule (stored)
             Schedule :tasks
               storage-task-map->task-map $ :tasks stored
               , :archives $ storage-task-map->task-map $ :archives stored
-          :examples $ []
           :schema $ quote $ Fn storage/Store (-> Schedule)
-        'storage-task->task $ %{} 'CodeEntry (:doc |)
+        'storage-task->task $ %{} 'CodeEntry
           :code $ quote $ defn storage-task->task (task)
             Task :id (:id task) :text (:text task) :created-time (:created-time task) :done-time (:done-time task) :archived-time $ :archived-time task
-          :examples $ []
           :schema $ quote $ Fn storage/Task (-> Task)
-        'storage-task-map->task-map $ %{} 'CodeEntry (:doc |)
+        'storage-task-map->task-map $ %{} 'CodeEntry
           :code $ quote $ defn storage-task-map->task-map (entries)
             let
                 init $ assert-type ({}) (Map String Task)
               foldl (to-pairs entries) init $ fn (acc pair)
                 .assoc acc (nth pair 0)
                   storage-task->task $ nth pair 1
-          :examples $ []
           :schema $ quote $ Fn (Map String storage/Task)
             -> $ Map String Task
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :states ({}) :router (Router :name :home) :content
               ScheduleDocument :schedule
                 Schedule :tasks ({}) :archives $ {}
                 , :original "|{}\n  :tasks $ {}\n  :archives $ {}"
               , :messages $ {}
-          :examples $ []
           :schema $ quote Store
-        'task->json $ %{} 'CodeEntry (:doc |)
+        'task->json $ %{} 'CodeEntry
           :code $ quote $ defn task->json (task)
             JsonValue :object $ ->
               assert-type ({}) (Map String JsonValue)
@@ -852,18 +773,16 @@
               .assoc |created-time $ JsonValue :number $ :created-time task
               .assoc |done-time $ option-number->json $ :done-time task
               .assoc |archived-time $ option-number->json $ :archived-time task
-          :examples $ []
           :schema $ quote $ Fn Task (-> JsonValue)
-        'task-map->json $ %{} 'CodeEntry (:doc |)
+        'task-map->json $ %{} 'CodeEntry
           :code $ quote $ defn task-map->json (tasks)
             let
                 init $ assert-type ({}) (Map String JsonValue)
               JsonValue :object $ foldl (to-pairs tasks) init $ fn (acc pair)
                 .assoc acc (nth pair 0)
                   task->json $ nth pair 1
-          :examples $ []
           :schema $ quote $ Fn (Map String Task) (-> JsonValue)
-        'try-decode-schedule $ %{} 'CodeEntry (:doc |)
+        'try-decode-schedule $ %{} 'CodeEntry
           :code $ quote $ defn try-decode-schedule (edn)
             match edn
               (:map entries)
@@ -878,10 +797,9 @@
                       (:none) (Result :err "|Missing :archives")
                   Result :ok $ Schedule :tasks tasks :archives archives
               _ $ Result :err "|Expected a schedule map"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result Schedule String
-        'try-decode-task-edn $ %{} 'CodeEntry (:doc |)
+        'try-decode-task-edn $ %{} 'CodeEntry
           :code $ quote $ defn try-decode-task-edn (raw)
             match raw
               (:map entries)
@@ -927,10 +845,9 @@
                           _ $ Result :err "|Expected number or nil for :archived-time"
                   Result :ok $ Task :id id :text text :created-time created-time :done-time done-time :archived-time archived-time
               _ $ Result :err "|Expected a task map"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result Task String
-        'try-decode-task-map-edn $ %{} 'CodeEntry (:doc |)
+        'try-decode-task-map-edn $ %{} 'CodeEntry
           :code $ quote $ defn try-decode-task-map-edn (raw)
             match raw
               (:map entries)
@@ -951,10 +868,9 @@
                               (:err msg) (Result :err msg)
                           _ $ Result :err "|Expected a string task key"
               _ $ Result :err "|Expected a task map"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result (Map String Task) String
-        'try-parse-schedule-document $ %{} 'CodeEntry (:doc |)
+        'try-parse-schedule-document $ %{} 'CodeEntry
           :code $ quote $ defn try-parse-schedule-document (text)
             match (edn:parse text)
               (:ok parsed)
@@ -971,15 +887,13 @@
                       (:ok schedule)
                         Result :ok $ ScheduleDocument :schedule schedule :original text
                       (:err _) (Result :err err-msg)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ Result ScheduleDocument String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
-          :require $ app.storage :as storage
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema $ :require (app.storage :as storage)
     'app.storage $ %{} 'FileEntry
       :defs $ {}
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :tasks $ Map String app.storage/Task
             :pointer Number
@@ -987,35 +901,29 @@
             :dropping-id String
             :states $ Map respo.schema/CoordKey app.storage/StoredStateValue
             :archives $ Map String app.storage/Task
-          :examples $ []
           :schema $ quote StructDef
-        'StoredStateValue $ %{} 'CodeEntry (:doc |)
+        'StoredStateValue $ %{} 'CodeEntry
           :code $ quote $ defunion StoredStateValue Bool Number String Tag Symbol (Option app.storage/StoredStateValue) (List app.storage/StoredStateValue) (Set app.storage/StoredStateValue) (Map app.storage/StoredStateValue app.storage/StoredStateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Task $ %{} 'CodeEntry (:doc |)
+        'Task $ %{} 'CodeEntry
           :code $ quote $ defstruct Task (:id String) (:text String) (:done? Bool) (:sort-id String) (:created-time Number)
             :done-time $ Option Number
             :archived-time $ Option Number
-          :examples $ []
           :schema $ quote StructDef
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.storage
-          :require $ respo.schema :as respo.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.storage $ :require (respo.schema :as respo.schema)
     'app.style $ %{} 'FileEntry
       :defs $ {} $ 'css-title
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defstyle css-title
             {} $ |$0 $ {} (:font-weight |100) (:font-family ui/font-fancy)
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.style
-          :require (respo-ui.core :as ui)
-            respo.css :refer $ defstyle
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.style $ :require (respo-ui.core :as ui)
+          respo.css :refer $ defstyle
     'app.updater $ %{} 'FileEntry
       :defs $ {}
-        'update-draft-state $ %{} 'CodeEntry (:doc |)
+        'update-draft-state $ %{} 'CodeEntry
           :code $ quote $ defn update-draft-state (states cursor data)
             match (.first cursor)
               (:none) (.assoc states :data data)
@@ -1029,10 +937,9 @@
                       (:none)
                         assert-type ({}) (Map respo.schema/CoordKey app.schema/DraftStateValue)
                   .assoc states key $ update-draft-state child (.rest cursor) data
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/DraftStateValue) (List respo.schema/CoordKey) app.schema/DraftStateValue
             -> $ Map respo.schema/CoordKey app.schema/DraftStateValue
-        'updater $ %{} 'CodeEntry (:doc |)
+        'updater $ %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor state)
@@ -1045,7 +952,6 @@
               (:content content) (assoc store :content content)
               (:router router) (assoc store :router router)
               (:hydrate-storage data) data
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater

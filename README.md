@@ -6,6 +6,8 @@ Pudica Schedule Viewer
 
 Site http://r.tiye.me/Memkits/pudica-schedule-viewer/
 
+Source: <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/pudica-schedule-viewer" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 ### Calcit 0.62.0
 
 开发与构建使用正式 Calcit 和 `@calcit/procs` 0.62.0，重新安装依赖后构建；旧存档解码和上传原始内容的行为保持不变。
