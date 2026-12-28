@@ -12,36 +12,18 @@
         %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
-                states $ :states store
+                states $ bind-states-op (:states store)
+                  fn (cursor next-state)
+                    fn-type $ Fn (List respo.schema/CoordKey) (Map Tag String) (-> schema/Op) (:features :state)
+                    schema/Op :states cursor next-state
                 router $ :router store
                 route-name $ :name router
-                editor-state $ match (.get states :editor)
-                  (:some branch)
-                    match branch
-                      (Map m)
-                        match (.get m :data)
-                          (:some data-node)
-                            match data-node
-                              (Map dm)
-                                match (.get dm :text)
-                                  (:some t)
-                                    match t
-                                      (String s)
-                                        {} $ :text s
-                                      _ $ {} $ :text |
-                                  (:none)
-                                    {} $ :text |
-                              _ $ {} $ :text |
-                          (:none)
-                            {} $ :text |
-                      _ $ {} $ :text |
-                  (:none)
-                    {} $ :text |
-                editor-cursor $ assert-type ([] :editor) (List respo.schema/CoordKey)
               div
                 {} $ :class-name $ str-spaced css/global css/fullscreen css/column
                 match route-name
-                  :home $ assert-type (comp-editor editor-cursor editor-state) respo.schema/ChildNode
+                  :home $ assert-type
+                    comp-editor $ >> states :editor
+                    , respo.schema/ChildNode
                   :viewer $ assert-type
                     comp-viewer $ :schedule $ :content store
                     , respo.schema/ChildNode
@@ -51,7 +33,7 @@
                 if dev?
                   Some $ comp-inspect |Store store $ {}
                   , None
-          :schema $ quote $ Fn app.schema/Store (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require
           respo.util.format :refer $ hsl
@@ -64,40 +46,45 @@
           app.comp.editor :refer $ comp-editor
           app.comp.viewer :refer $ comp-viewer
           respo-ui.css :as css
+          app.schema :as schema
+          respo.hooks :refer $ bind-states-op
     'app.comp.editor $ %{} 'FileEntry
       :defs $ {}
         'comp-editor $ %{} 'CodeEntry
-          :code $ quote $ defcomp comp-editor (cursor state)
-            div
-              {}
-                :class-name $ str-spaced css/flex css/flex
-                :style $ {} $ :padding |16px
-              textarea $ {}
-                :value $ .unwrap $ get state :text
-                :placeholder $ .unwrap $ get state :text
-                :class-name css-textbox
-                :on-input $ fn (e d!)
-                  fn-type $ Fn respo.schema/RespoEvent
-                    Fn schema/Op $ -> Unit
-                    -> Unit
-                  d! $ schema/Op :states cursor $ assoc state :text
-                    decode-map-as (:value e) 'String
-                  , &unit
-              space-x 0
-              div ({})
-                button
-                  {} (:class-name css/button)
-                    :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op (-> Unit) (:features :io :state)
-                        -> Unit
-                        :features :io :state
-                      d! $ schema/Op :content $ schema/parse-schedule-document
-                        .unwrap $ get state :text
-                      d! $ schema/Op :router $ schema/Router :name :viewer
-                      , &unit
-                  <> |Submit
-          :schema $ quote $ Fn (List respo.schema/CoordKey) (Map Tag String) (-> respo.schema/Component)
+          :code $ quote $ defcomp comp-editor (states)
+            let
+                editor-slot $ use-state states (Map Tag String)
+                  {} $ :text |
+                state $ .get editor-slot
+                text $ .unwrap-or (get state :text) |
+              div
+                {}
+                  :class-name $ str-spaced css/flex css/flex
+                  :style $ {} $ :padding |16px
+                textarea $ {} (:value text) (:placeholder text) (:class-name css-textbox)
+                  :on-input $ fn (e d!)
+                    fn-type $ Fn respo.schema/RespoEvent
+                      Fn schema/Op (-> Unit) (:features :io :state)
+                      -> Unit
+                      :features :io :state
+                    .set! editor-slot
+                      assoc state :text $ decode-map-as (:value e) (quote String)
+                      , d!
+                    , &unit
+                space-x 0
+                div ({})
+                  button
+                    {} (:class-name css/button)
+                      :on-click $ fn (e d!)
+                        fn-type $ Fn respo.schema/RespoEvent
+                          Fn schema/Op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
+                        d! $ schema/Op :content $ schema/parse-schedule-document text
+                        d! $ schema/Op :router $ schema/Router :name :viewer
+                        , &unit
+                    <> |Submit
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component)
         'css-textbox $ %{} 'CodeEntry
           :code $ quote $ defstyle css-textbox
             {} $ |$0 $ {} (:outline :none)
@@ -123,6 +110,7 @@
           respo.css :refer $ defstyle
           respo-ui.css :as css
           app.schema :as schema
+          respo.hooks :refer $ use-state
     'app.comp.nav $ %{} 'FileEntry
       :defs $ {}
         'begin-upload $ %{} 'CodeEntry
