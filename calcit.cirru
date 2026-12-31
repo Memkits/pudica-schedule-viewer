@@ -33,7 +33,7 @@
                 if dev?
                   Some $ comp-inspect |Store store $ {}
                   , None
-          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :state)
+          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require
           respo.util.format :refer $ hsl
@@ -84,7 +84,7 @@
                         d! $ schema/Op :router $ schema/Router :name :viewer
                         , &unit
                     <> |Submit
-          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :state)
         'css-textbox $ %{} 'CodeEntry
           :code $ quote $ defstyle css-textbox
             {} $ |$0 $ {} (:outline :none)
@@ -140,7 +140,7 @@
                     :features :io :state
                   d! $ schema/Op :router $ schema/Router :name page
               <> $ if (= icon :code) |Edit |View
-          :schema $ quote $ Fn Tag Tag Bool (-> respo.schema/Component)
+          :schema $ quote $ Fn Tag Tag Bool (-> respo.schema/Component) (:features :io :state)
         'comp-nav $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-nav (current-page)
             div
@@ -149,7 +149,7 @@
               comp-link :home :code $ = current-page :home
               space-x 8
               comp-link :viewer :monitor $ = current-page :viewer
-          :schema $ quote $ Fn Tag (-> respo.schema/Component)
+          :schema $ quote $ Fn Tag (-> respo.schema/Component) (:features :io :state)
         'comp-upload $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-upload (content)
             div
@@ -164,7 +164,7 @@
                   calcit.js/js-await $ upload-schedule! content
                   , &unit
               <> |Upload
-          :schema $ quote $ Fn schema/ScheduleDocument (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn schema/ScheduleDocument (-> respo.schema/Component) (:features :io :js-ffi :state)
         'css-icon $ %{} 'CodeEntry
           :code $ quote $ defstyle css-icon
             {} $ |$0 $ {} (:margin |8) (:font-size 16) (:cursor :pointer)
@@ -247,7 +247,7 @@
                       comp-time $ Some $ :created-time task
                       space-x 8
                       <> $ :text task
-          :schema $ quote $ Fn (Map String schema/Task) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Map String schema/Task) (-> respo.schema/Component) (:features :io :state)
         'comp-day $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-day (day month-date amount)
             div
@@ -260,7 +260,7 @@
               space-x 8
               <> (str "|(" amount "|)")
                 {} $ :font-size 12
-          :schema $ quote $ Fn Number String Number (-> respo.schema/Component)
+          :schema $ quote $ Fn Number String Number (-> respo.schema/Component) (:features :io :state)
         'comp-day-card $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-day-card (day tasks week-start)
             div
@@ -288,7 +288,7 @@
                           span
                             {} $ :class-name css-task-duration
                             <> $ format-duration task
-          :schema $ quote $ Fn Number (List schema/Task) DayjsHost (-> respo.schema/Component)
+          :schema $ quote $ Fn Number (List schema/Task) DayjsHost (-> respo.schema/Component) (:features :io :state)
         'comp-time $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-time (time)
             span
@@ -297,7 +297,7 @@
                 (:some value)
                   <> $ format-dayjs (make-dayjs value) |HH:mm
                 (:none) (<> |??:??)
-          :schema $ quote $ Fn (Option Number) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option Number) (-> respo.schema/Component) (:features :io :state)
         'comp-viewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-viewer (content)
             let
@@ -382,7 +382,7 @@
                                           .unwrap-or (get tasks-by-day day) ([])
                                           List schema/Task
                                         , week-start
-          :schema $ quote $ Fn schema/Schedule (-> respo.schema/Component)
+          :schema $ quote $ Fn schema/Schedule (-> respo.schema/Component) (:features :io :state)
         'comp-week $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-week (week amount week-start first-day last-day)
             div
@@ -396,11 +396,11 @@
                 <> $ str
                   format-dayjs (add-days week-start first-day) |YYYY-MM-DD
                   , "| ~ " $ format-dayjs (add-days week-start last-day) |YYYY-MM-DD
-          :schema $ quote $ Fn Number Number DayjsHost Number Number (-> respo.schema/Component)
+          :schema $ quote $ Fn Number Number DayjsHost Number Number (-> respo.schema/Component) (:features :io :state)
         'comp-year $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-year (year)
             <> (str year) (str-spaced style/css-title css-year)
-          :schema $ quote $ Fn Number (-> respo.schema/Component)
+          :schema $ quote $ Fn Number (-> respo.schema/Component) (:features :io :state)
         'css-day $ %{} 'CodeEntry
           :code $ quote $ defstyle css-day
             {} $ |$0 $ {} (:font-weight |300) (:font-family ui/font-fancy) (:font-size 20)
